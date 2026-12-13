@@ -1,0 +1,78 @@
+services:
+  nginx:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: "0.25"
+    depends_on:
+      aegis-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    networks:
+      - frontend
+
+  aegis-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: aegis-mcp-gateway:local
+    restart: unless-stopped
+    environment:
+      AEGIS_API_KEY: "${AEGIS_API_KEY:-dev-aegis-key-change-me}"
+      AEGIS_UPSTREAM_LLM_URL: "http://llm-stub:8001"
+      AEGIS_LOG_LEVEL: "${AEGIS_LOG_LEVEL:-INFO}"
+      AEGIS_RATE_LIMIT_PER_MIN: "${AEGIS_RATE_LIMIT_PER_MIN:-60}"
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: "0.50"
+    depends_on:
+      llm-stub:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  llm-stub:
+    build:
+      context: ./upstream_stub
+      dockerfile: Dockerfile
+    image: aegis-llm-stub:local
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: "0.25"
+    networks:
+      - backend
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true

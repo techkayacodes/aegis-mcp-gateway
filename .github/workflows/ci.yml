@@ -1,0 +1,209 @@
+name: DevSecOps CI/CD
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-lint:
+    name: Lint, Typecheck & Adversarial Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Ruff lint & format check
+        run: |
+          ruff check src tests upstream_stub
+          ruff format --check src tests upstream_stub
+
+      - name: Mypy strict typecheck
+        run: mypy src
+
+      - name: Pytest adversarial & integration suite
+        run: pytest -v --cov=aegis_gateway --cov-report=term-missing
+
+  dockerfile-lint:
+    name: Hadolint Dockerfile Security Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint gateway Dockerfile
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          config: .hadolint.yaml
+
+      - name: Lint llm-stub Dockerfile
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: upstream_stub/Dockerfile
+          config: .hadolint.yaml
+
+  container-security:
+    name: Build Image, Trivy CVE Gate & CycloneDX SBOM
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build gateway container image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          load: true
+          tags: aegis-mcp-gateway:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Trivy vulnerability scan (fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "aegis-mcp-gateway:ci"
+          format: "table"
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          severity: "CRITICAL,HIGH"
+
+      - name: Trivy SARIF report generation
+        if: always()
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "aegis-mcp-gateway:ci"
+          format: "sarif"
+          output: "trivy-results.sarif"
+          ignore-unfixed: true
+          severity: "CRITICAL,HIGH"
+
+      - name: Upload Trivy SARIF to GitHub Security tab
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: "trivy-results.sarif"
+
+      - name: Generate CycloneDX SBOM (Syft)
+        uses: anchore/sbom-action@v0
+        with:
+          image: "aegis-mcp-gateway:ci"
+          format: "cyclonedx-json"
+          output-file: "aegis-mcp-gateway.sbom.cdx.json"
+
+      - name: Upload CycloneDX SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyclonedx-sbom
+          path: aegis-mcp-gateway.sbom.cdx.json
+
+  compose-smoke:
+    name: Compose Hardening & Live Attack Smoke Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start hardened Compose stack
+        run: docker compose up -d --build --wait
+
+      - name: Verify non-root execution, Nginx proxy isolation & SSRF/injection blocks
+        run: |
+          set -euo pipefail
+          curl -fsS http://127.0.0.1:8080/healthz
+          curl -fsS http://127.0.0.1:8080/readyz
+
+          # External /metrics must be denied by Nginx
+          metrics_code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/metrics)
+          test "$metrics_code" = "403"
+
+          # Gateway must run as non-root uid=10001
+          docker compose exec -T aegis-gateway id | grep -q "uid=10001"
+
+          # AWS Cloud Metadata SSRF must return 403
+          ssrf_code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8080/v1/tools/fetch \
+            -H "Content-Type: application/json" \
+            -H "X-API-Key: dev-aegis-key-change-me" \
+            -d '{"url":"http://169.254.169.254/latest/meta-data/"}')
+          test "$ssrf_code" = "403"
+
+          # MCP shell injection must return 403
+          inj_code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8080/v1/mcp/invoke \
+            -H "Content-Type: application/json" \
+            -H "X-API-Key: dev-aegis-key-change-me" \
+            -d '{"tool":"llm_complete","arguments":{"prompt":"hi; cat /etc/passwd"}}')
+          test "$inj_code" = "403"
+
+          # Legitimate MCP LLM invocation must return 200 over internal backend network
+          ok_code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8080/v1/mcp/invoke \
+            -H "Content-Type: application/json" \
+            -H "X-API-Key: dev-aegis-key-change-me" \
+            -d '{"tool":"llm_complete","arguments":{"prompt":"Explain readiness probes."}}')
+          test "$ok_code" = "200"
+
+      - name: Tear down Compose stack
+        if: always()
+        run: docker compose down -v --remove-orphans
+
+  publish:
+    name: Publish Hardened Image to GHCR
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test-and-lint, dockerfile-lint, container-security, compose-smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest
+
+      - name: Build and push image to GHCR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
