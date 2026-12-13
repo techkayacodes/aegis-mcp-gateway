@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aegis MCP Gateway — Hardened AI &amp; MCP Security Gateway (@techkayacodes)</title>
+  <meta name="description" content="Hardened, observable AI Agent & MCP Tool Gateway with zero-trust SSRF/injection guards, non-root containers, Kubernetes/Helm, AWS Terraform IaC, and DevSecOps CI/CD." />
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: #0f172a;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --accent: #06b6d4;
+      --green: #10b981;
+      --red: #f43f5e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 28px 18px 60px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    h1 { margin: 6px 0 4px; font-size: clamp(1.6rem, 3.5vw, 2.2rem); }
+    h2 { margin: 0 0 8px; font-size: 1.15rem; }
+    p { margin: 0; color: var(--muted); }
+    .toggle {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .toggle button {
+      border: 0;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+    }
+    .toggle button.active { background: var(--primary); color: #fff; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-top: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
+    .kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .kpi .num { font-size: 1.35rem; font-weight: 800; }
+    .kpi .lbl { font-size: 12px; font-weight: 700; color: var(--text); }
+    .kpi .sub { font-size: 12px; color: var(--muted); }
+    .sim-btn {
+      text-align: left;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .sim-btn:hover { border-color: var(--accent); }
+    .sim-btn .t { font-size: 13px; font-weight: 700; }
+    .sim-btn .c { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); margin-top: 4px; word-break: break-all; }
+    pre {
+      margin: 8px 0 0;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      color: #7dd3fc;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .bar-bg { height: 12px; background: var(--bg); border-radius: 999px; border: 1px solid var(--border); overflow: hidden; margin: 12px 0; }
+    .bar-fill { height: 100%; width: 25%; background: linear-gradient(90deg, var(--green), var(--accent)); }
+    a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 14px; }
+    .step { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .step strong { display: block; font-size: 13px; margin-bottom: 4px; }
+    .step span { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row">
+        <div>
+          <span class="badge">Week 1 Shipped · Live DevSecOps Capstone</span>
+          <h1>Aegis MCP Gateway</h1>
+          <p style="font-size: 13px;">By Mikael Kaya (<a href="https://github.com/techkayacodes/aegis-mcp-gateway" target="_blank" rel="noopener">@techkayacodes</a>)</p>
+        </div>
+        <div class="toggle">
+          <button id="b-simple" class="active" onclick="setMode('simple')">5th-Grader Mode</button>
+          <button id="b-pro" onclick="setMode('pro')">Architect / Hiring Manager</button>
+        </div>
+      </div>
+
+      <p id="hero-copy" style="margin-top: 14px; font-size: 14px; color: var(--text);">
+        Think of Aegis like a super-smart security guard standing in front of an AI robot. Before the AI can visit a website or run a tool, Aegis checks its ID badge, blocks sneaky hacker traps, keeps a clean diary without leaking secrets, and lives inside a locked container box.
+      </p>
+
+      <div class="grid-4">
+        <div class="kpi"><div class="num" style="color:var(--green)">54 / 54</div><div class="lbl">Adversarial Tests</div><div class="sub">SSRF, IMDS, Shell &amp; Auth</div></div>
+        <div class="kpi"><div class="num" style="color:var(--accent)">uid 10001</div><div class="lbl">Non-Root Locked</div><div class="sub">Read-only FS + cap_drop ALL</div></div>
+        <div class="kpi"><div class="num" style="color:var(--amber)">3 Services</div><div class="lbl">Segmented Stack</div><div class="sub">Nginx &rarr; Gateway &rarr; Internal LLM</div></div>
+        <div class="kpi"><div class="num" style="color:var(--primary)">25%</div><div class="lbl">4-Week Rollout</div><div class="sub">Week 1 Complete</div></div>
+      </div>
+
+      <div class="flow">
+        <div class="step"><strong>1. AI Visitor</strong><span>Sends a request to fetch a link or ask an AI tool.</span></div>
+        <div class="step" style="border-color:rgba(59,130,246,0.5)"><strong>2. Front Door (Nginx :8080)</strong><span>Only public door. Blocks external peeks at <code>/metrics</code> (403).</span></div>
+        <div class="step" style="border-color:rgba(16,185,129,0.5)"><strong>3. Security Bouncer (Aegis)</strong><span>Checks API key, rate limit, SSRF traps, and shell-injection tricks.</span></div>
+        <div class="step" style="border-color:rgba(245,158,11,0.5)"><strong>4. Safe Vault (LLM Stub)</strong><span>Private back room on an <code>internal: true</code> network with zero internet access.</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <h2>Interactive Bouncer Simulator</h2>
+          <p style="font-size: 13px;">Click a button to test how Aegis stops real attacks vs. allows safe AI requests.</p>
+        </div>
+        <div style="font-size: 13px; font-weight: 700;">
+          <span style="color:var(--red); margin-right: 12px;">Blocked: <span id="c-blk">0</span></span>
+          <span style="color:var(--green);">Allowed: <span id="c-ok">0</span></span>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <button class="sim-btn" onclick="sim('imds')"><div class="t" style="color:var(--red)">Attack 1: Steal Cloud Keys</div><div class="c">http://169.254.169.254/latest/meta-data/</div></button>
+        <button class="sim-btn" onclick="sim('ipv6')"><div class="t" style="color:var(--red)">Attack 2: Disguised IPv6</div><div class="c">http://[::ffff:169.254.169.254]/</div></button>
+        <button class="sim-btn" onclick="sim('shell')"><div class="t" style="color:var(--red)">Attack 3: Shell Injection</div><div class="c">prompt: "hi; cat /etc/passwd"</div></button>
+        <button class="sim-btn" onclick="sim('metrics')"><div class="t" style="color:var(--red)">Attack 4: Peek at /metrics</div><div class="c">GET http://localhost:8080/metrics</div></button>
+        <button class="sim-btn" onclick="sim('secret')"><div class="t" style="color:var(--amber)">Attack 5: Password in URL</div><div class="c">https://admin:hunter2@site.com?api_key=sk-99</div></button>
+        <button class="sim-btn" onclick="sim('good')"><div class="t" style="color:var(--green)">Safe Request: AI Prompt</div><div class="c">tool: llm_complete ("Explain probes")</div></button>
+      </div>
+
+      <div class="grid-2">
+        <div class="kpi">
+          <div class="row"><strong style="font-size:13px;">Gateway Decision</strong><span id="s-code" class="badge">Ready</span></div>
+          <p id="s-text" style="margin-top: 8px; font-size: 13px; color: var(--text);">Click any test button above to see the security guard in action.</p>
+        </div>
+        <div class="kpi">
+          <strong style="font-size:13px;">Structured JSON Security Audit Log</strong>
+          <pre id="s-log">{"status": "waiting_for_test_request"}</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <h2>4-Week DevOps &amp; DevSecOps Build Progress</h2>
+        <span class="badge">Week 1 Complete (25%)</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill"></div></div>
+      <div class="grid-4">
+        <div class="kpi" style="border-color:rgba(16,185,129,0.5)"><div class="lbl" style="color:var(--green)">Week 1 — DONE</div><div class="sub">FastAPI SSRF/MCP Guard, Hardened Docker Compose, Nginx Proxy, Hadolint + Trivy + SBOM CI/CD.</div></div>
+        <div class="kpi" style="border-color:rgba(59,130,246,0.5)"><div class="lbl" style="color:var(--primary)">Week 2 — NEXT</div><div class="sub">Local Kubernetes (<code>kind</code>), Helm Chart, Probes, RBAC, default-deny <code>NetworkPolicy</code>.</div></div>
+        <div class="kpi"><div class="lbl">Week 3 — PLANNED</div><div class="sub">Prometheus scraping, Grafana dashboards, alert rules, and failure debugging drills.</div></div>
+        <div class="kpi"><div class="lbl">Week 4 — PLANNED</div><div class="sub">Modular AWS Terraform IaC (VPC, IAM, ECR, S3 state) &amp; GitOps rollout.</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Similar Real-World Open-Source Gateways</h2>
+      <div class="grid-2">
+        <div class="kpi"><div class="lbl"><a href="https://github.com/BerriAI/litellm" target="_blank" rel="noopener">LiteLLM Proxy</a></div><div class="sub">Routes requests across 100+ LLMs with auth, budgets, and Prometheus metrics.</div></div>
+        <div class="kpi"><div class="lbl"><a href="https://github.com/docker/mcp-gateway" target="_blank" rel="noopener">Docker MCP Gateway</a></div><div class="sub">Docker's official container-isolated gateway for Model Context Protocol (MCP) tool servers.</div></div>
+        <div class="kpi"><div class="lbl"><a href="https://github.com/envoyproxy/ai-gateway" target="_blank" rel="noopener">Envoy AI Gateway (CNCF)</a></div><div class="sub">Kubernetes-native AI traffic gateway built on Envoy Proxy for enterprise teams.</div></div>
+        <div class="kpi"><div class="lbl"><a href="https://github.com/Portkey-AI/gateway" target="_blank" rel="noopener">Portkey AI Gateway</a></div><div class="sub">Production AI gateway focused on guardrails, fallbacks, and structured logs.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let mode = 'simple', blk = 0, ok = 0, last = null;
+    const hero = {
+      simple: 'Think of Aegis like a super-smart security guard standing in front of an AI robot. Before the AI can visit a website or run a tool, Aegis checks its ID badge, blocks sneaky hacker traps, keeps a clean diary without leaking secrets, and lives inside a locked container box.',
+      pro: 'Aegis MCP Gateway is a hardened, observable AI Agent & MCP Tool security boundary enforcing zero-trust SSRF defense (AWS/GCP IMDS, RFC-1918, IPv4-mapped IPv6, DNS rebinding, redirect re-validation), explicit MCP tool allowlisting, non-root immutable containers (uid=10001, read_only, cap_drop ALL), segmented networking, and automated Hadolint/Trivy/SBOM CI gates.'
+    };
+    const data = {
+      imds: { allow: false, code: '403 FORBIDDEN', simple: 'STOPPED! A hacker tried to trick the AI into stealing secret AWS cloud keys (169.254.169.254). The Bouncer blocked it immediately.', pro: 'Blocked at SSRF Layer (CLOUD_METADATA_IP). Prevented AWS IMDSv1/v2 credential theft before opening any socket.', log: { event: 'ssrf_guard', decision: 'DENY', reason_code: 'CLOUD_METADATA_IP', target: 'http://169.254.169.254/latest/meta-data/', status_code: 403 } },
+      ipv6: { allow: false, code: '403 FORBIDDEN', simple: 'STOPPED! The hacker disguised the secret AWS address inside an IPv6 costume (::ffff:169.254.169.254). Aegis saw right through it!', pro: 'Blocked at SSRF Layer (IPV4_MAPPED_CLOUD_METADATA_IP) via IPv6 ipv4_mapped unwrapping.', log: { event: 'ssrf_guard', decision: 'DENY', reason_code: 'IPV4_MAPPED_CLOUD_METADATA_IP', target: 'http://[::ffff:169.254.169.254]/', status_code: 403 } },
+      shell: { allow: false, code: '403 FORBIDDEN', simple: 'STOPPED! Someone hid a sneaky terminal command ("; cat /etc/passwd") inside a normal AI prompt. The Tool Guard caught it!', pro: 'Blocked at MCP Tool Guard (SHELL_CHAINING) before argument dispatch.', log: { event: 'mcp_tool_guard', decision: 'DENY', reason_code: 'SHELL_CHAINING', tool: 'llm_complete', status_code: 403 } },
+      metrics: { allow: false, code: '403 FORBIDDEN', simple: 'STOPPED AT THE FRONT DOOR! Outside visitors cannot peek at internal /metrics stats. Nginx slammed the door.', pro: 'Blocked at Nginx reverse proxy ingress (location = /metrics -> 403).', log: { layer: 'nginx_proxy', decision: 'DENY', uri: '/metrics', reason_code: 'METRICS_INTERNAL_ONLY', status_code: 403 } },
+      secret: { allow: false, code: '403 + SCRUBBED', simple: 'STOPPED & CLEANED! The link contained a password and API key. Aegis blocked it AND replaced secrets with [REDACTED] in the logs.', pro: 'Blocked (CREDENTIALS_IN_URL) with zero-leak URL redaction before emitting JSON audit logs.', log: { event: 'ssrf_guard', decision: 'DENY', reason_code: 'CREDENTIALS_IN_URL', target: 'https://[REDACTED]@site.com?api_key=%5BREDACTED%5D', status_code: 403 } },
+      good: { allow: true, code: '200 OK', simple: 'ALLOWED! Valid badge, approved tool, safe prompt. Aegis forwarded it to the private AI room and returned the answer!', pro: 'Passed X-API-Key constant-time auth, rate limit, and MCP allowlist; proxied over internal:true backend bridge.', log: { event: 'mcp_invoke', decision: 'ALLOW', reason_code: 'OK', tool: 'llm_complete', status_code: 200, latency_ms: 4.12 } }
+    };
+    function setMode(m) {
+      mode = m;
+      document.getElementById('b-simple').className = m === 'simple' ? 'active' : '';
+      document.getElementById('b-pro').className = m === 'pro' ? 'active' : '';
+      document.getElementById('hero-copy').textContent = hero[m];
+      if (last) document.getElementById('s-text').textContent = data[last][m];
+    }
+    function sim(k) {
+      last = k;
+      const d = data[k];
+      if (d.allow) { ok++; document.getElementById('c-ok').textContent = ok; }
+      else { blk++; document.getElementById('c-blk').textContent = blk; }
+      const el = document.getElementById('s-code');
+      el.textContent = d.code;
+      el.style.color = d.allow ? 'var(--green)' : 'var(--red)';
+      el.style.borderColor = d.allow ? 'rgba(16,185,129,0.4)' : 'rgba(244,63,94,0.4)';
+      el.style.background = d.allow ? 'rgba(16,185,129,0.15)' : 'rgba(244,63,94,0.15)';
+      document.getElementById('s-text').textContent = d[mode];
+      document.getElementById('s-log').textContent = JSON.stringify(d.log, null, 2);
+    }
+  </script>
+</body>
+</html>

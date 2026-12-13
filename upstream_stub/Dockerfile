@@ -9,7 +9,10 @@ LABEL org.opencontainers.image.title="aegis-llm-stub" \
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-RUN groupadd --gid 10001 --system aegis \
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 --system aegis \
     && useradd --uid 10001 --gid 10001 --system --no-create-home --shell /usr/sbin/nologin aegis
 
 WORKDIR /app
